@@ -1,0 +1,1277 @@
+import React, { useState, useEffect } from "react";
+import { ShoppingBag, X, Check, ArrowRight, ArrowLeft, Plus, Minus, Sparkles, ShieldCheck, FlaskConical, Truck, Leaf } from "lucide-react";
+
+// ============================================================
+// SAMPLE DATA
+// ============================================================
+const PRODUCTS = [
+  {
+    id: "bpc-157", name: "BPC-157", tag: "Recovery",
+    cas: "137525-51-0", formula: "C₆₂H₉₈N₁₆O₂₂", weight: "1419.5 g/mol", purity: 99.4,
+    category: "Recovery",
+    color: "#E9C9B5",
+    short: "Pentadecapeptide studied for repair pathways.",
+    blurb: "A pentadecapeptide fragment studied for its role in tissue repair pathways and gastrointestinal protection.",
+    sizes: [{ mg: 5, price: 49 }, { mg: 10, price: 89 }],
+    storage: "Lyophilized. Store at -20°C. Reconstitute with bacteriostatic water.",
+    research: "Investigated in models of gastrointestinal repair, tendon healing, and inflammatory response.",
+  },
+  {
+    id: "tb-500", name: "TB-500", tag: "Recovery",
+    cas: "77591-33-4", formula: "C₂₁₂H₃₅₀N₅₆O₇₈S", weight: "4963.4 g/mol", purity: 99.1,
+    category: "Recovery",
+    color: "#D7C9A8",
+    short: "Thymosin beta-4 fragment for repair research.",
+    blurb: "Synthetic fragment of thymosin beta-4, studied for cellular migration and tissue remodeling.",
+    sizes: [{ mg: 5, price: 69 }, { mg: 10, price: 129 }],
+    storage: "Lyophilized. Store at -20°C. Reconstitute with bacteriostatic water.",
+    research: "Studied for actin sequestration, angiogenesis, and tissue remodeling pathways.",
+  },
+  {
+    id: "ipamorelin", name: "Ipamorelin", tag: "Vitality",
+    cas: "170851-70-4", formula: "C₃₈H₄₉N₉O₅", weight: "711.85 g/mol", purity: 99.6,
+    category: "Vitality",
+    color: "#C8D4B9",
+    short: "Selective ghrelin receptor agonist.",
+    blurb: "A selective ghrelin receptor agonist used in growth hormone research with low cortisol interaction.",
+    sizes: [{ mg: 5, price: 44 }, { mg: 10, price: 79 }],
+    storage: "Lyophilized. Store at -20°C. Stable at 4°C after reconstitution for up to 4 weeks.",
+    research: "Frequently used in models of pulsatile GH release without significant cortisol elevation.",
+  },
+  {
+    id: "cjc-1295", name: "CJC-1295", tag: "Vitality",
+    cas: "863288-34-0", formula: "C₁₅₂H₂₅₂N₄₄O₄₂", weight: "3367.95 g/mol", purity: 99.2,
+    category: "Vitality",
+    color: "#B9CBD4",
+    short: "GHRH analog for endocrine research.",
+    blurb: "A GHRH analog studied in tandem with ghrelin mimetics in endocrine research.",
+    sizes: [{ mg: 5, price: 54 }, { mg: 10, price: 99 }],
+    storage: "Lyophilized. Store at -20°C protected from light.",
+    research: "Studied for short half-life pulse generation in GH research protocols.",
+  },
+  {
+    id: "semaglutide", name: "Semaglutide", tag: "Metabolic",
+    cas: "910463-68-2", formula: "C₁₈₇H₂₉₁N₄₅O₅₉", weight: "4113.58 g/mol", purity: 99.3,
+    category: "Metabolic",
+    color: "#E3B8A3",
+    short: "Long-acting GLP-1 receptor agonist.",
+    blurb: "A long-acting GLP-1 receptor agonist studied in metabolic and appetite pathways.",
+    sizes: [{ mg: 5, price: 159 }, { mg: 10, price: 289 }],
+    storage: "Lyophilized. Store at -20°C. Reconstitute with bacteriostatic water.",
+    research: "Investigated for effects on insulin secretion, gastric emptying, and satiety signaling.",
+  },
+  {
+    id: "tirzepatide", name: "Tirzepatide", tag: "Metabolic",
+    cas: "2023788-19-2", formula: "C₂₂₅H₃₄₈N₄₈O₆₈", weight: "4813.45 g/mol", purity: 99.5,
+    category: "Metabolic",
+    color: "#D4C4B0",
+    short: "Dual GIP/GLP-1 receptor agonist.",
+    blurb: "A dual GIP/GLP-1 agonist studied in glucose and weight regulation research.",
+    sizes: [{ mg: 5, price: 189 }, { mg: 10, price: 349 }],
+    storage: "Lyophilized. Store at -20°C protected from light.",
+    research: "Dual incretin pathway studies for glycemic and metabolic endpoints.",
+  },
+];
+
+// ============================================================
+// STYLES — modern DTC wellness palette
+// ============================================================
+const STYLES = `
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap');
+
+  :root {
+    --paper: #F4EEE3;
+    --paper-2: #EBE3D3;
+    --paper-3: #E0D5BD;
+    --ink: #1F1B17;
+    --ink-2: #6B6258;
+    --rule: rgba(31,27,23,0.10);
+    --terra: #C7674A;
+    --sage: #5C6E4A;
+    --blush: #E9C9B5;
+  }
+
+  * { box-sizing: border-box; }
+  .ps-root { background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+  .ps-serif { font-family: 'Instrument Serif', serif; font-weight: 400; letter-spacing: -0.01em; }
+  .ps-italic { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; }
+
+  .ps-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 26px; border-radius: 999px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    cursor: pointer; transition: all .25s ease; border: 1.5px solid transparent;
+    white-space: nowrap;
+  }
+  .ps-pill-dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .ps-pill-dark:hover { background: var(--terra); border-color: var(--terra); }
+  .ps-pill-outline { background: transparent; color: var(--ink); border-color: var(--ink); }
+  .ps-pill-outline:hover { background: var(--ink); color: var(--paper); }
+  .ps-pill-soft { background: var(--paper-2); color: var(--ink); border-color: transparent; }
+  .ps-pill-soft:hover { background: var(--paper-3); }
+
+  .ps-link { color: inherit; text-decoration: none; cursor: pointer; transition: opacity .2s; }
+  .ps-link:hover { opacity: 0.6; }
+
+  .ps-card { background: var(--paper); border-radius: 28px; overflow: hidden; cursor: pointer; transition: all .35s ease; }
+  .ps-card:hover { transform: translateY(-4px); }
+  .ps-card:hover .ps-card-img { transform: scale(1.03); }
+
+  .ps-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: var(--paper-2); font-size: 12px; font-weight: 500; color: var(--ink-2);
+  }
+  .ps-tag-dot::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--terra); display: inline-block; }
+
+  .ps-input {
+    background: var(--paper); border: 1.5px solid var(--rule); padding: 16px 20px;
+    border-radius: 16px; font-family: 'DM Sans', sans-serif; font-size: 15px;
+    color: var(--ink); width: 100%; transition: border-color .2s;
+  }
+  .ps-input:focus { outline: none; border-color: var(--ink); }
+  .ps-input::placeholder { color: var(--ink-2); }
+
+  .ps-fade-in { animation: psFadeIn .7s ease both; }
+  @keyframes psFadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .ps-stagger > * { animation: psFadeIn .8s ease both; }
+  .ps-stagger > *:nth-child(1) { animation-delay: .05s; }
+  .ps-stagger > *:nth-child(2) { animation-delay: .12s; }
+  .ps-stagger > *:nth-child(3) { animation-delay: .20s; }
+  .ps-stagger > *:nth-child(4) { animation-delay: .28s; }
+  .ps-stagger > *:nth-child(5) { animation-delay: .36s; }
+  .ps-stagger > *:nth-child(6) { animation-delay: .44s; }
+
+  .ps-drawer { transform: translateX(100%); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  .ps-drawer.open { transform: translateX(0); }
+  .ps-overlay { opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .ps-overlay.open { opacity: 1; pointer-events: auto; }
+
+  .ps-product-img {
+    aspect-ratio: 1/1; border-radius: 24px; position: relative; overflow: hidden;
+    display: flex; align-items: flex-end; padding: 28px;
+    transition: transform .4s ease;
+  }
+  .ps-product-img-detail { aspect-ratio: 4/5; border-radius: 32px; }
+
+  .ps-bottle {
+    position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+    width: 38%; aspect-ratio: 1/2.2; background: rgba(255,255,255,0.7);
+    border-radius: 14px 14px 8px 8px; backdrop-filter: blur(4px);
+    box-shadow: 0 18px 40px -20px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; align-items: center; padding-top: 14%;
+  }
+  .ps-bottle::before {
+    content: ""; position: absolute; top: -6%; width: 50%; aspect-ratio: 1/0.45;
+    background: rgba(255,255,255,0.85); border-radius: 6px 6px 2px 2px;
+  }
+  .ps-bottle-label {
+    margin-top: 14%; width: 78%; aspect-ratio: 1/1.3; background: var(--paper);
+    border-radius: 4px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 8%; text-align: center;
+  }
+
+  .ps-marquee { display: flex; gap: 56px; animation: psScroll 38s linear infinite; }
+  @keyframes psScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  .ps-section { padding: 100px 24px; }
+  @media (max-width: 900px) {
+    .ps-section { padding: 64px 20px; }
+    .ps-grid-2 { grid-template-columns: 1fr !important; }
+    .ps-grid-3 { grid-template-columns: 1fr !important; }
+    .ps-grid-4 { grid-template-columns: 1fr 1fr !important; }
+    .ps-hide-mobile { display: none !important; }
+  }
+`;
+
+// ============================================================
+// Reusable
+// ============================================================
+const ProductImage = ({ color, name, mg, large = false }) => (
+  <div className={`ps-product-img ${large ? "ps-product-img-detail" : ""} ps-card-img`} style={{ background: color }}>
+    <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 25% 20%, rgba(255,255,255,0.45) 0%, transparent 55%)" }} />
+    <div className="ps-bottle">
+      <div className="ps-bottle-label">
+        <div className="ps-serif" style={{ fontSize: large ? 22 : 15, lineHeight: 1, color: "var(--ink)" }}>{name}</div>
+        <div style={{ fontSize: large ? 10 : 8, color: "var(--ink-2)", marginTop: 4, letterSpacing: "0.04em" }}>RESEARCH GRADE</div>
+        <div style={{ width: 24, height: 1, background: "var(--ink)", margin: "8px 0", opacity: 0.3 }} />
+        <div style={{ fontSize: large ? 11 : 9, color: "var(--ink-2)" }}>{mg || "10"}mg</div>
+      </div>
+    </div>
+    <div style={{ position: "relative", zIndex: 2, fontSize: 12, color: "var(--ink)", opacity: 0.5 }}>
+      № {name.length.toString().padStart(2, "0")}
+    </div>
+  </div>
+);
+
+// ============================================================
+// Sections
+// ============================================================
+const Announce = () => (
+  <div style={{ background: "var(--ink)", color: "var(--paper)", overflow: "hidden", padding: "10px 0" }}>
+    <div className="ps-marquee" style={{ whiteSpace: "nowrap", fontSize: 13 }}>
+      {[...Array(2)].map((_, j) => (
+        <div key={j} style={{ display: "flex", gap: 56, flexShrink: 0 }}>
+          <span>✺ Free shipping over $200</span>
+          <span>✺ 99%+ HPLC verified purity</span>
+          <span>✺ Certificate of analysis with every order</span>
+          <span>✺ Third-party independently tested</span>
+          <span>✺ Discreet, climate-controlled fulfillment</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const Header = ({ go, cartCount, openCart }) => (
+  <header style={{ position: "sticky", top: 0, zIndex: 40, background: "rgba(244,238,227,0.85)", backdropFilter: "blur(14px)" }}>
+    <div style={{ maxWidth: 1340, margin: "0 auto", padding: "22px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
+      <div onClick={() => go("home")} style={{ cursor: "pointer", display: "flex", alignItems: "baseline", gap: 4 }}>
+        <span className="ps-serif" style={{ fontSize: 32, lineHeight: 1 }}>aminos</span>
+        <span className="ps-italic" style={{ fontSize: 32, lineHeight: 1, color: "var(--terra)" }}>.</span>
+      </div>
+      <nav className="ps-hide-mobile" style={{ display: "flex", gap: 32, fontSize: 15 }}>
+        <span className="ps-link" onClick={() => go("catalog")}>Shop</span>
+        <span className="ps-link" onClick={() => go("science")}>Science</span>
+        <span className="ps-link" onClick={() => go("coas")}>COAs</span>
+        <span className="ps-link" onClick={() => go("journal")}>Journal</span>
+        <span className="ps-link" onClick={() => go("about")}>About</span>
+        <span className="ps-link" onClick={() => go("contact")}>Contact</span>
+      </nav>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <span className="ps-link ps-hide-mobile" style={{ fontSize: 15 }}>Sign in</span>
+        <button onClick={openCart} className="ps-pill ps-pill-soft" style={{ padding: "10px 18px", fontSize: 14 }}>
+          <ShoppingBag size={15} strokeWidth={1.8} />
+          <span>{cartCount}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+);
+
+const Hero = ({ go }) => (
+  <section className="ps-fade-in ps-section" style={{ paddingTop: 60, paddingBottom: 40, maxWidth: 1340, margin: "0 auto" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 56, alignItems: "center" }} className="ps-grid-2">
+      <div>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 28 }}>For independent research</div>
+        <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 124px)", lineHeight: 0.94, margin: 0 }}>
+          Peptides you can <span className="ps-italic" style={{ color: "var(--terra)" }}>actually</span> trust.
+        </h1>
+        <p style={{ fontSize: 19, lineHeight: 1.55, marginTop: 32, maxWidth: 520, color: "var(--ink-2)" }}>
+          Every batch is independently assayed by HPLC and mass spectrometry. The certificate of analysis ships with the vial — not on request, not weeks later.
+        </p>
+        <div style={{ display: "flex", gap: 14, marginTop: 40, flexWrap: "wrap" }}>
+          <button className="ps-pill ps-pill-dark" onClick={() => go("catalog")}>Shop the catalog <ArrowRight size={16} /></button>
+          <button className="ps-pill ps-pill-outline" onClick={() => go("science")}>How we test</button>
+        </div>
+
+        <div style={{ display: "flex", gap: 10, marginTop: 56, flexWrap: "wrap" }}>
+          {[
+            { icon: ShieldCheck, label: "99%+ purity" },
+            { icon: FlaskConical, label: "HPLC verified" },
+            { icon: Leaf, label: "COA included" },
+            { icon: Truck, label: "Fast US shipping" },
+          ].map((it, i) => (
+            <div key={i} className="ps-tag" style={{ padding: "10px 16px", fontSize: 13 }}>
+              <it.icon size={14} strokeWidth={1.8} />
+              <span>{it.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ position: "relative", aspectRatio: "1/1.1", display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 16 }}>
+        <div style={{ background: "var(--blush)", borderRadius: 28, gridRow: "span 2", position: "relative", overflow: "hidden", display: "flex", alignItems: "flex-end", padding: 24 }}>
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.5) 0%, transparent 60%)" }} />
+          <div className="ps-bottle" style={{ right: "auto", left: "50%", transform: "translate(-50%, -10%)", top: "auto", bottom: "10%", width: "55%" }}>
+            <div className="ps-bottle-label">
+              <div className="ps-serif" style={{ fontSize: 18, lineHeight: 1 }}>BPC-157</div>
+              <div style={{ fontSize: 9, color: "var(--ink-2)", marginTop: 4, letterSpacing: "0.04em" }}>RESEARCH GRADE</div>
+              <div style={{ width: 28, height: 1, background: "var(--ink)", margin: "8px 0", opacity: 0.3 }} />
+              <div style={{ fontSize: 10, color: "var(--ink-2)" }}>10mg</div>
+            </div>
+          </div>
+          <div style={{ position: "relative", zIndex: 2, fontSize: 13, color: "var(--ink)", opacity: 0.6 }}>№ 01</div>
+        </div>
+        <div style={{ background: "var(--paper-3)", borderRadius: 24, padding: 22, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <Sparkles size={20} strokeWidth={1.5} />
+          <div>
+            <div className="ps-serif" style={{ fontSize: 36, lineHeight: 0.95 }}>99.4<span style={{ fontSize: 18 }}>%</span></div>
+            <div style={{ fontSize: 12, color: "var(--ink-2)", marginTop: 6, lineHeight: 1.4 }}>Average HPLC purity, last 90 days</div>
+          </div>
+        </div>
+        <div style={{ background: "#C8D4B9", borderRadius: 24, padding: 22, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <ShieldCheck size={20} strokeWidth={1.5} />
+          <div className="ps-serif" style={{ fontSize: 22, lineHeight: 1.05 }}>
+            COA <span className="ps-italic">in every</span> box
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+const Categories = ({ go }) => {
+  const cats = [
+    { name: "Recovery", color: "var(--blush)", desc: "Repair & resilience research" },
+    { name: "Vitality", color: "#C8D4B9", desc: "GH and endocrine pathways" },
+    { name: "Metabolic", color: "#D7C9A8", desc: "Glucose & appetite research" },
+  ];
+  return (
+    <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 40, gap: 24, flexWrap: "wrap" }}>
+        <div>
+          <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20 }}>Shop by category</div>
+          <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0, lineHeight: 1, maxWidth: 700 }}>
+            Pick your <span className="ps-italic" style={{ color: "var(--terra)" }}>protocol</span>.
+          </h2>
+        </div>
+        <span className="ps-link" style={{ fontSize: 15 }} onClick={() => go("catalog")}>View all →</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }} className="ps-grid-3 ps-stagger">
+        {cats.map(c => (
+          <div key={c.name} onClick={() => go("catalog")} className="ps-card" style={{ aspectRatio: "4/5", background: c.color, padding: 32, display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative" }}>
+            <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.5) 0%, transparent 55%)" }} />
+            <div style={{ position: "relative" }}>
+              <div className="ps-serif" style={{ fontSize: 52, lineHeight: 0.95 }}>{c.name}</div>
+              <div style={{ marginTop: 12, fontSize: 14, color: "var(--ink-2)" }}>{c.desc}</div>
+            </div>
+            <div style={{ position: "relative", display: "flex", justifyContent: "flex-end" }}>
+              <div style={{ width: 44, height: 44, borderRadius: 999, background: "var(--ink)", color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <ArrowRight size={18} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const FeaturedGrid = ({ go, viewProduct }) => (
+  <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto" }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 40, gap: 24, flexWrap: "wrap" }}>
+      <div>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20 }}>Best sellers</div>
+        <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0, lineHeight: 1 }}>
+          Most <span className="ps-italic" style={{ color: "var(--terra)" }}>requested</span>.
+        </h2>
+      </div>
+      <button className="ps-pill ps-pill-outline" onClick={() => go("catalog")}>Shop everything <ArrowRight size={15} /></button>
+    </div>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }} className="ps-grid-3 ps-stagger">
+      {PRODUCTS.slice(0, 6).map(p => (
+        <article key={p.id} className="ps-card" onClick={() => viewProduct(p.id)}>
+          <ProductImage color={p.color} name={p.name} mg={p.sizes[0].mg} />
+          <div style={{ padding: "24px 8px 8px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+              <h3 className="ps-serif" style={{ fontSize: 30, margin: 0 }}>{p.name}</h3>
+              <span style={{ fontSize: 15, fontWeight: 500 }}>${p.sizes[0].price}+</span>
+            </div>
+            <div style={{ fontSize: 14, color: "var(--ink-2)", marginBottom: 16, lineHeight: 1.45 }}>{p.short}</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <div className="ps-tag" style={{ fontSize: 12, padding: "6px 12px" }}>{p.purity}% pure</div>
+              <div className="ps-tag" style={{ fontSize: 12, padding: "6px 12px" }}>{p.tag}</div>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+);
+
+const Promise = () => (
+  <section className="ps-section" style={{ background: "var(--ink)", color: "var(--paper)", borderRadius: 40, margin: "24px", overflow: "hidden", position: "relative" }}>
+    <div style={{ position: "absolute", top: -120, right: -120, width: 400, height: 400, borderRadius: 999, background: "var(--terra)", opacity: 0.4, filter: "blur(80px)" }} />
+    <div style={{ maxWidth: 1100, margin: "0 auto", position: "relative" }}>
+      <div className="ps-tag" style={{ background: "rgba(244,238,227,0.12)", color: "var(--paper)", marginBottom: 32 }}>The aminos promise</div>
+      <h2 className="ps-serif" style={{ fontSize: "clamp(44px, 7vw, 96px)", margin: 0, lineHeight: 0.95, maxWidth: 900 }}>
+        Three rules. <span className="ps-italic">No exceptions.</span>
+      </h2>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 32, marginTop: 80 }} className="ps-grid-3">
+        {[
+          { n: "01", title: "Independently tested.", body: "Every lot is sent to a third-party lab. Their COA is what ships with your order — not ours, theirs." },
+          { n: "02", title: "99%+ or it doesn't ship.", body: "We set a hard floor. Anything below threshold goes back to QC. No exceptions for inventory pressure." },
+          { n: "03", title: "Transparent on the off day.", body: "If a number drifts, we say so before you ask. The chromatogram is in the box; you can see for yourself." },
+        ].map(s => (
+          <div key={s.n}>
+            <div style={{ fontSize: 13, color: "var(--blush)", marginBottom: 20, letterSpacing: "0.05em" }}>— {s.n}</div>
+            <h3 className="ps-serif" style={{ fontSize: 32, margin: "0 0 14px", lineHeight: 1.1 }}>{s.title}</h3>
+            <p style={{ fontSize: 15, lineHeight: 1.6, opacity: 0.75, margin: 0 }}>{s.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+const TestimonialStrip = () => (
+  <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }} className="ps-grid-3">
+      {[
+        { quote: "The COA arrived stapled to the invoice. I've never had that from a peptide supplier before.", who: "Dr. M. Chen", role: "Independent researcher" },
+        { quote: "Reordered three times. Same lab, same chromatograms, same purity. That's all I want.", who: "L. Adeyemi", role: "Lab manager, biotech startup" },
+        { quote: "Asked for a methodology brief and got one within a day. The science isn't a marketing layer here.", who: "S. Park", role: "PhD candidate" },
+      ].map((t, i) => (
+        <div key={i} style={{ background: "var(--paper-2)", borderRadius: 28, padding: 32 }}>
+          <div className="ps-serif" style={{ fontSize: 48, lineHeight: 0.5, color: "var(--terra)", marginBottom: 4 }}>"</div>
+          <p className="ps-serif" style={{ fontSize: 22, lineHeight: 1.3, margin: "0 0 24px" }}>{t.quote}</p>
+          <div style={{ fontSize: 14, fontWeight: 500 }}>{t.who}</div>
+          <div style={{ fontSize: 13, color: "var(--ink-2)" }}>{t.role}</div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+const FAQ = () => {
+  const [open, setOpen] = useState(0);
+  const items = [
+    { q: "What does 'research grade' actually mean?", a: "It means the product is intended for laboratory research only — not for human consumption, diagnostic, or therapeutic use. Our compounds are synthesized to research-grade specifications and verified by HPLC and mass spectrometry." },
+    { q: "Will I get a certificate of analysis?", a: "Yes, with every order. The COA includes the HPLC chromatogram, ESI-MS confirmation, lot number, and the date of independent testing. It ships in the box and is also accessible in your account." },
+    { q: "How should peptides be stored?", a: "Lyophilized peptides are best stored at -20°C protected from light. Once reconstituted with bacteriostatic water, most peptides are stable at 4°C for 2-4 weeks. Specific storage notes are on each product page." },
+    { q: "Do you ship internationally?", a: "We currently ship within the United States only. International availability is on our roadmap; sign up for our newsletter to be notified when regions open up." },
+    { q: "What's your return policy?", a: "Because of the nature of these products, we don't accept returns once shipped. If something arrives damaged or doesn't match its COA, we will replace it or refund you in full." },
+  ];
+  return (
+    <section className="ps-section" style={{ maxWidth: 1100, margin: "0 auto" }}>
+      <div style={{ textAlign: "center", marginBottom: 56 }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20 }}>Common questions</div>
+        <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0, lineHeight: 1 }}>
+          Things worth <span className="ps-italic" style={{ color: "var(--terra)" }}>asking</span>.
+        </h2>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {items.map((it, i) => (
+          <div key={i} onClick={() => setOpen(open === i ? -1 : i)}
+            style={{ background: open === i ? "var(--paper-2)" : "transparent", border: "1.5px solid var(--rule)", borderRadius: 20, padding: "24px 28px", cursor: "pointer", transition: "all .25s" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 24 }}>
+              <h3 className="ps-serif" style={{ fontSize: 24, margin: 0, fontWeight: 400 }}>{it.q}</h3>
+              <div style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 999, background: open === i ? "var(--ink)" : "transparent", border: "1.5px solid var(--ink)", color: open === i ? "var(--paper)" : "var(--ink)", display: "flex", alignItems: "center", justifyContent: "center", transition: "all .25s" }}>
+                {open === i ? <Minus size={16} /> : <Plus size={16} />}
+              </div>
+            </div>
+            {open === i && <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)", margin: "16px 0 0", maxWidth: 720 }}>{it.a}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+const Footer = ({ go }) => (
+  <footer style={{ background: "var(--paper-2)", borderRadius: "40px 40px 0 0", padding: "80px 24px 32px", marginTop: 24 }}>
+    <div style={{ maxWidth: 1340, margin: "0 auto" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr 1fr", gap: 48, marginBottom: 72 }} className="ps-grid-4">
+        <div>
+          <div className="ps-serif" style={{ fontSize: 56, lineHeight: 1, marginBottom: 16 }}>aminos<span className="ps-italic" style={{ color: "var(--terra)" }}>.</span></div>
+          <p style={{ fontSize: 15, color: "var(--ink-2)", lineHeight: 1.6, maxWidth: 380, margin: "0 0 28px" }}>
+            Research-grade peptides, independently verified. Trusted by independent investigators, university labs, and clinical research groups.
+          </p>
+          <div style={{ display: "flex", gap: 10 }}>
+            <input className="ps-input" placeholder="Email for product drops" style={{ maxWidth: 280 }} />
+            <button className="ps-pill ps-pill-dark">Subscribe</button>
+          </div>
+        </div>
+        {[
+          ["Shop", [["Recovery", "catalog"], ["Vitality", "catalog"], ["Metabolic", "catalog"], ["Bundles", "catalog"], ["Gift cards", "catalog"]]],
+          ["Trust", [["COA library", "coas"], ["Testing methodology", "science"], ["Storage guide", "journal"], ["Research disclaimer", "science"]]],
+          ["About", [["Our story", "about"], ["Contact", "contact"], ["Journal", "journal"], ["Wholesale", "contact"]]],
+        ].map(([title, links]) => (
+          <div key={title}>
+            <div style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 20, fontWeight: 500, letterSpacing: "0.02em", textTransform: "uppercase" }}>{title}</div>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+              {links.map(([label, route]) => <li key={label} className="ps-link" style={{ fontSize: 15 }} onClick={() => go(route)}>{label}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div style={{ paddingTop: 32, borderTop: "1px solid var(--rule)", display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--ink-2)", gap: 24, flexWrap: "wrap" }}>
+        <span>© {new Date().getFullYear()} aminos. All rights reserved.</span>
+        <span>For research and laboratory use only. Not for human consumption.</span>
+      </div>
+    </div>
+  </footer>
+);
+
+// ============================================================
+// Catalog
+// ============================================================
+const Catalog = ({ viewProduct }) => {
+  const [filter, setFilter] = useState("All");
+  const cats = ["All", ...new Set(PRODUCTS.map(p => p.category))];
+  const shown = filter === "All" ? PRODUCTS : PRODUCTS.filter(p => p.category === filter);
+  return (
+    <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 56 }}>
+      <div className="ps-tag ps-tag-dot" style={{ marginBottom: 24 }}>Full catalog</div>
+      <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 120px)", margin: "0 0 16px", lineHeight: 0.95 }}>
+        Every <span className="ps-italic" style={{ color: "var(--terra)" }}>compound</span>.
+      </h1>
+      <p style={{ fontSize: 18, color: "var(--ink-2)", maxWidth: 540, marginBottom: 48 }}>
+        Filter by research category. Every product ships with an independent COA.
+      </p>
+
+      <div style={{ display: "flex", gap: 10, marginBottom: 40, flexWrap: "wrap" }}>
+        {cats.map(c => (
+          <button key={c} onClick={() => setFilter(c)} className={`ps-pill ${filter === c ? "ps-pill-dark" : "ps-pill-soft"}`} style={{ fontSize: 14 }}>{c}</button>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 24 }} className="ps-grid-3 ps-stagger">
+        {shown.map(p => (
+          <article key={p.id} className="ps-card" onClick={() => viewProduct(p.id)}>
+            <ProductImage color={p.color} name={p.name} mg={p.sizes[0].mg} />
+            <div style={{ padding: "24px 8px 8px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+                <h3 className="ps-serif" style={{ fontSize: 30, margin: 0 }}>{p.name}</h3>
+                <span style={{ fontSize: 15, fontWeight: 500 }}>${p.sizes[0].price}+</span>
+              </div>
+              <p style={{ fontSize: 14, color: "var(--ink-2)", margin: "0 0 16px", lineHeight: 1.45 }}>{p.short}</p>
+              <div style={{ display: "flex", gap: 8 }}>
+                <div className="ps-tag" style={{ fontSize: 12, padding: "6px 12px" }}>{p.purity}% pure</div>
+                <div className="ps-tag" style={{ fontSize: 12, padding: "6px 12px" }}>{p.tag}</div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+// ============================================================
+// Product Detail
+// ============================================================
+const ProductDetail = ({ product, addToCart, go }) => {
+  const [size, setSize] = useState(product.sizes[0]);
+  const [qty, setQty] = useState(1);
+  const [tab, setTab] = useState("specs");
+  const [added, setAdded] = useState(false);
+
+  const onAdd = () => {
+    addToCart(product, size, qty);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1600);
+  };
+
+  return (
+    <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 32 }}>
+      <button onClick={() => go("catalog")} className="ps-link" style={{ background: "transparent", border: "none", fontSize: 14, marginBottom: 32, padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+        <ArrowLeft size={14} /> Back to catalog
+      </button>
+      <div style={{ display: "grid", gridTemplateColumns: "1.05fr 1fr", gap: 64 }} className="ps-grid-2">
+        <div>
+          <ProductImage color={product.color} name={product.name} mg={size.mg} large />
+        </div>
+        <div>
+          <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20 }}>{product.category}</div>
+          <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 7vw, 92px)", margin: "0 0 20px", lineHeight: 0.95 }}>{product.name}</h1>
+          <p style={{ fontSize: 18, lineHeight: 1.6, color: "var(--ink-2)", margin: "0 0 32px", maxWidth: 480 }}>{product.blurb}</p>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, marginBottom: 36 }}>
+            {[
+              ["Purity", `${product.purity}%`, true],
+              ["CAS №", product.cas, false],
+              ["MW", product.weight.split(" ")[0], false],
+            ].map(([k, v, accent]) => (
+              <div key={k} style={{ background: "var(--paper-2)", borderRadius: 16, padding: "16px 18px" }}>
+                <div style={{ fontSize: 11, color: "var(--ink-2)", marginBottom: 8, letterSpacing: "0.04em", textTransform: "uppercase" }}>{k}</div>
+                <div className="ps-serif" style={{ fontSize: 22, color: accent ? "var(--terra)" : "var(--ink)" }}>{v}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ marginBottom: 24 }}>
+            <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 12, letterSpacing: "0.02em", textTransform: "uppercase", color: "var(--ink-2)" }}>Size</div>
+            <div style={{ display: "flex", gap: 10 }}>
+              {product.sizes.map(s => (
+                <button key={s.mg} onClick={() => setSize(s)}
+                  style={{
+                    flex: 1, padding: "18px 20px", borderRadius: 16,
+                    background: size.mg === s.mg ? "var(--ink)" : "var(--paper-2)",
+                    color: size.mg === s.mg ? "var(--paper)" : "var(--ink)",
+                    border: "1.5px solid " + (size.mg === s.mg ? "var(--ink)" : "transparent"),
+                    cursor: "pointer", fontFamily: "DM Sans", transition: "all .2s",
+                    display: "flex", justifyContent: "space-between", alignItems: "center"
+                  }}>
+                  <span className="ps-serif" style={{ fontSize: 20 }}>{s.mg}mg</span>
+                  <span style={{ fontSize: 14, opacity: 0.8 }}>${s.price}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, alignItems: "stretch", marginBottom: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", background: "var(--paper-2)", borderRadius: 999, padding: "0 6px" }}>
+              <button onClick={() => setQty(Math.max(1, qty - 1))} style={{ width: 36, height: 44, borderRadius: 999, background: "transparent", border: "none", cursor: "pointer" }}><Minus size={14} /></button>
+              <span style={{ padding: "0 8px", minWidth: 24, textAlign: "center", fontWeight: 500 }}>{qty}</span>
+              <button onClick={() => setQty(qty + 1)} style={{ width: 36, height: 44, borderRadius: 999, background: "transparent", border: "none", cursor: "pointer" }}><Plus size={14} /></button>
+            </div>
+            <button className="ps-pill ps-pill-dark" onClick={onAdd} style={{ flex: 1, justifyContent: "center", fontSize: 15, padding: "16px 28px" }}>
+              {added ? <><Check size={16} /> Added</> : <>Add to cart — ${size.price * qty}</>}
+            </button>
+          </div>
+
+          <div style={{ background: "var(--paper-2)", padding: "14px 18px", borderRadius: 14, fontSize: 13, lineHeight: 1.5, color: "var(--ink-2)", marginBottom: 40, display: "flex", gap: 10, alignItems: "flex-start" }}>
+            <ShieldCheck size={16} strokeWidth={1.8} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>For research and laboratory use only. Not for human consumption, diagnostic, or therapeutic use.</span>
+          </div>
+
+          <div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+              {[["specs", "Specifications"], ["coa", "Certificate"], ["storage", "Storage"], ["research", "Research"]].map(([k, l]) => (
+                <button key={k} onClick={() => setTab(k)} className={`ps-pill ${tab === k ? "ps-pill-dark" : "ps-pill-soft"}`} style={{ fontSize: 13, padding: "10px 18px" }}>{l}</button>
+              ))}
+            </div>
+            <div style={{ padding: "24px 4px", fontSize: 15, lineHeight: 1.7, color: "var(--ink-2)" }}>
+              {tab === "specs" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  {[
+                    ["Molecular formula", product.formula],
+                    ["Molecular weight", product.weight],
+                    ["CAS number", product.cas],
+                    ["Verified purity", `${product.purity}%`],
+                  ].map(([k, v]) => (
+                    <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "12px 0", borderBottom: "1px solid var(--rule)" }}>
+                      <span style={{ color: "var(--ink-2)" }}>{k}</span>
+                      <span style={{ color: "var(--ink)", fontWeight: 500 }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {tab === "coa" && <p style={{ margin: 0 }}>An independent COA is shipped with the order and available for download in your account 24 hours before dispatch. Includes HPLC trace, ESI-MS confirmation, and lot identifier.</p>}
+              {tab === "storage" && <p style={{ margin: 0 }}>{product.storage}</p>}
+              {tab === "research" && <p style={{ margin: 0 }}>{product.research}</p>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============================================================
+// Cart Drawer
+// ============================================================
+const CartDrawer = ({ open, close, items, removeItem, go }) => {
+  const subtotal = items.reduce((s, it) => s + it.size.price * it.qty, 0);
+  return (
+    <>
+      <div className={`ps-overlay ${open ? "open" : ""}`} onClick={close}
+        style={{ position: "fixed", inset: 0, background: "rgba(31,27,23,0.4)", zIndex: 50 }} />
+      <aside className={`ps-drawer ${open ? "open" : ""}`}
+        style={{ position: "fixed", top: 0, right: 0, height: "100vh", width: "min(460px, 100vw)", background: "var(--paper)", zIndex: 51, display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: "28px 28px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="ps-serif" style={{ fontSize: 36 }}>Your bag</div>
+          <button onClick={close} style={{ width: 40, height: 40, borderRadius: 999, background: "var(--paper-2)", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <X size={18} />
+          </button>
+        </div>
+        <div style={{ flex: 1, overflowY: "auto", padding: "0 28px" }}>
+          {items.length === 0 && (
+            <div style={{ padding: "64px 0", textAlign: "center", color: "var(--ink-2)" }}>
+              <div className="ps-serif ps-italic" style={{ fontSize: 22, marginBottom: 8 }}>Nothing here yet</div>
+              <div style={{ fontSize: 14 }}>Your bag is empty</div>
+            </div>
+          )}
+          {items.map((it, i) => (
+            <div key={i} style={{ display: "flex", gap: 16, padding: "18px 0", borderBottom: "1px solid var(--rule)" }}>
+              <div style={{ width: 72, height: 72, borderRadius: 14, background: it.product.color, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="ps-serif" style={{ fontSize: 14 }}>{it.size.mg}mg</span>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="ps-serif" style={{ fontSize: 22, lineHeight: 1.1 }}>{it.product.name}</div>
+                <div style={{ fontSize: 13, color: "var(--ink-2)", marginTop: 4 }}>{it.size.mg}mg · qty {it.qty}</div>
+                <button onClick={() => removeItem(i)} style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: 12, color: "var(--ink-2)", padding: 0, marginTop: 8, textDecoration: "underline" }}>Remove</button>
+              </div>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>${it.size.price * it.qty}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ padding: "20px 28px 28px", background: "var(--paper-2)", borderRadius: "32px 32px 0 0" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: 14, color: "var(--ink-2)" }}>
+            <span>Subtotal</span><span>${subtotal}</span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 14, color: "var(--ink-2)" }}>
+            <span>Shipping</span><span>{subtotal > 200 ? "Free" : "Calculated at checkout"}</span>
+          </div>
+          <button className="ps-pill ps-pill-dark" style={{ width: "100%", justifyContent: "center", padding: "18px 28px", fontSize: 15 }} disabled={items.length === 0}
+            onClick={() => { close(); go("checkout"); }}>
+            Checkout — ${subtotal} <ArrowRight size={16} />
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+// ============================================================
+// Checkout
+// ============================================================
+const Checkout = ({ items, go, clearCart }) => {
+  const [step, setStep] = useState(0);
+  const [agreed, setAgreed] = useState(false);
+  const [placed, setPlaced] = useState(false);
+  const subtotal = items.reduce((s, it) => s + it.size.price * it.qty, 0);
+  const shipping = subtotal > 200 ? 0 : 12;
+  const tax = Math.round(subtotal * 0.0825);
+  const total = subtotal + shipping + tax;
+  const steps = ["Contact", "Shipping", "Payment", "Review"];
+
+  if (placed) {
+    return (
+      <section className="ps-fade-in" style={{ maxWidth: 720, margin: "0 auto", padding: "120px 24px", textAlign: "center" }}>
+        <div style={{ width: 80, height: 80, borderRadius: 999, background: "var(--sage)", color: "var(--paper)", margin: "0 auto 32px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Check size={32} strokeWidth={2} />
+        </div>
+        <h1 className="ps-serif" style={{ fontSize: "clamp(48px, 8vw, 92px)", margin: "0 0 20px", lineHeight: 1 }}>
+          <span className="ps-italic">Thank</span> you.
+        </h1>
+        <p style={{ fontSize: 17, color: "var(--ink-2)", lineHeight: 1.6, margin: "0 auto 40px", maxWidth: 480 }}>
+          Your order is confirmed. The COA will be available in your account 24 hours before dispatch, and a receipt is on its way to your inbox.
+        </p>
+        <button className="ps-pill ps-pill-dark" onClick={() => go("home")}>Back to home <ArrowRight size={15} /></button>
+      </section>
+    );
+  }
+
+  return (
+    <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 40 }}>
+      <button onClick={() => go("catalog")} className="ps-link" style={{ background: "transparent", border: "none", fontSize: 14, marginBottom: 28, padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
+        <ArrowLeft size={14} /> Continue shopping
+      </button>
+      <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 8vw, 100px)", margin: "0 0 48px", lineHeight: 0.95 }}>
+        <span className="ps-italic">Almost</span> there.
+      </h1>
+      <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 56 }} className="ps-grid-2">
+        <div>
+          <div style={{ display: "flex", gap: 8, marginBottom: 40, flexWrap: "wrap" }}>
+            {steps.map((s, i) => (
+              <button key={s} onClick={() => i < step && setStep(i)} disabled={i > step}
+                className={`ps-pill ${i === step ? "ps-pill-dark" : "ps-pill-soft"}`}
+                style={{ fontSize: 13, padding: "10px 16px", opacity: i > step ? 0.4 : 1, cursor: i <= step ? "pointer" : "default" }}>
+                {i + 1}. {s}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ background: "var(--paper-2)", borderRadius: 24, padding: 32 }}>
+            {step === 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <input className="ps-input" placeholder="Email address" />
+                <input className="ps-input" placeholder="Institution / Lab name (optional)" />
+                <input className="ps-input" placeholder="Phone" />
+              </div>
+            )}
+            {step === 1 && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                <input className="ps-input" placeholder="First name" />
+                <input className="ps-input" placeholder="Last name" />
+                <input className="ps-input" placeholder="Address" style={{ gridColumn: "1 / -1" }} />
+                <input className="ps-input" placeholder="City" />
+                <input className="ps-input" placeholder="State" />
+                <input className="ps-input" placeholder="ZIP" />
+                <input className="ps-input" placeholder="Country" />
+              </div>
+            )}
+            {step === 2 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <input className="ps-input" placeholder="Card number" />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                  <input className="ps-input" placeholder="MM / YY" />
+                  <input className="ps-input" placeholder="CVC" />
+                </div>
+                <input className="ps-input" placeholder="Name on card" />
+              </div>
+            )}
+            {step === 3 && (
+              <div>
+                <div style={{ marginBottom: 24 }}>
+                  <div style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.04em" }}>Items</div>
+                  {items.map((it, i) => (
+                    <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--rule)", fontSize: 14 }}>
+                      <span>{it.product.name} · {it.size.mg}mg × {it.qty}</span>
+                      <span>${it.size.price * it.qty}</span>
+                    </div>
+                  ))}
+                </div>
+                <label style={{ display: "flex", gap: 12, alignItems: "flex-start", cursor: "pointer", padding: "16px 18px", background: "var(--paper)", borderRadius: 16 }}>
+                  <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span style={{ fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>
+                    I confirm that these materials will be used for laboratory research purposes only. Not for human consumption, veterinary, diagnostic, or therapeutic use.
+                  </span>
+                </label>
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 32 }}>
+            {step > 0 ? (
+              <button className="ps-pill ps-pill-outline" onClick={() => setStep(step - 1)}><ArrowLeft size={15} /> Back</button>
+            ) : <span />}
+            {step < 3 ? (
+              <button className="ps-pill ps-pill-dark" onClick={() => setStep(step + 1)}>Continue <ArrowRight size={15} /></button>
+            ) : (
+              <button className="ps-pill ps-pill-dark" disabled={!agreed} onClick={() => { setPlaced(true); clearCart(); }} style={{ opacity: agreed ? 1 : 0.4 }}>
+                Place order <Check size={15} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        <aside style={{ padding: 32, background: "var(--paper-2)", borderRadius: 24, height: "fit-content", position: "sticky", top: 100 }}>
+          <div className="ps-serif" style={{ fontSize: 28, marginBottom: 24 }}>Summary</div>
+          {items.map((it, i) => (
+            <div key={i} style={{ display: "flex", gap: 14, padding: "12px 0", borderBottom: "1px solid var(--rule)" }}>
+              <div style={{ width: 52, height: 52, borderRadius: 12, background: it.product.color, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span className="ps-serif" style={{ fontSize: 12 }}>{it.size.mg}</span>
+              </div>
+              <div style={{ flex: 1, fontSize: 14 }}>
+                <div style={{ fontWeight: 500 }}>{it.product.name}</div>
+                <div style={{ color: "var(--ink-2)", fontSize: 13 }}>{it.size.mg}mg × {it.qty}</div>
+              </div>
+              <div style={{ fontSize: 14, fontWeight: 500 }}>${it.size.price * it.qty}</div>
+            </div>
+          ))}
+          <div style={{ paddingTop: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, color: "var(--ink-2)" }}><span>Subtotal</span><span>${subtotal}</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, color: "var(--ink-2)" }}><span>Shipping</span><span>{shipping === 0 ? "Free" : `$${shipping}`}</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, color: "var(--ink-2)" }}><span>Tax</span><span>${tax}</span></div>
+            <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, marginTop: 6, borderTop: "1.5px solid var(--ink)" }}>
+              <span className="ps-serif" style={{ fontSize: 22 }}>Total</span>
+              <span className="ps-serif" style={{ fontSize: 22 }}>${total}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
+};
+
+// ============================================================
+// Science Page
+// ============================================================
+const SciencePage = ({ go }) => (
+  <>
+    <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingBottom: 40 }}>
+      <div className="ps-tag ps-tag-dot" style={{ marginBottom: 24 }}>Our methodology</div>
+      <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 132px)", margin: "0 0 32px", lineHeight: 0.92, maxWidth: 1100 }}>
+        How we <span className="ps-italic" style={{ color: "var(--terra)" }}>test</span> every batch.
+      </h1>
+      <p style={{ fontSize: 20, color: "var(--ink-2)", lineHeight: 1.6, maxWidth: 640, margin: 0 }}>
+        Every peptide that leaves our facility passes through a five-step verification process. Two of those steps are done by labs we don't own. Here's exactly what happens.
+      </p>
+    </section>
+
+    <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 0 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        {[
+          { n: "01", title: "Solid-phase synthesis", body: "Each compound begins with Fmoc-protected solid-phase synthesis at our GMP-certified contract partners. The sequence is built one amino acid at a time, with coupling efficiency monitored at every step.", color: "var(--blush)" },
+          { n: "02", title: "Cleavage and lyophilization", body: "Crude peptide is cleaved from the resin under controlled conditions, then lyophilized to a stable solid form. This is the step where things go wrong if it isn't done carefully — so we control it tightly.", color: "#C8D4B9" },
+          { n: "03", title: "HPLC purification", body: "Reversed-phase HPLC with TFA and acetonitrile gradients separates the target peptide from synthesis byproducts. We pool only the high-purity fractions; anything ambiguous gets reprocessed.", color: "#D7C9A8" },
+          { n: "04", title: "Mass spec confirmation", body: "ESI-MS confirms that the molecular weight matches the target. If anything drifts beyond instrument tolerance, the lot doesn't advance to release.", color: "#B9CBD4" },
+          { n: "05", title: "Independent third-party assay", body: "A sealed retain sample is sent to a lab we don't own and have no financial relationship with. Their COA is what ships with your order. We never edit it.", color: "#E3B8A3" },
+        ].map(s => (
+          <div key={s.n} className="ps-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: 32, alignItems: "center", background: "var(--paper-2)", borderRadius: 32, padding: 32 }}>
+            <div style={{ background: s.color, borderRadius: 24, aspectRatio: "1/1", padding: 28, position: "relative", overflow: "hidden", display: "flex", alignItems: "flex-start" }}>
+              <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.5) 0%, transparent 60%)" }} />
+              <div className="ps-serif" style={{ fontSize: "clamp(72px, 10vw, 120px)", lineHeight: 0.9, position: "relative" }}>{s.n}</div>
+            </div>
+            <div>
+              <h3 className="ps-serif" style={{ fontSize: "clamp(28px, 4vw, 44px)", lineHeight: 1.05, margin: "0 0 16px" }}>{s.title}</h3>
+              <p style={{ fontSize: 16, lineHeight: 1.7, color: "var(--ink-2)", margin: 0 }}>{s.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto" }}>
+      <div style={{ textAlign: "center", marginBottom: 48 }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20, display: "inline-flex" }}>Independent testing</div>
+        <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0, lineHeight: 1 }}>
+          The labs we <span className="ps-italic" style={{ color: "var(--terra)" }}>actually</span> use.
+        </h2>
+      </div>
+      <div className="ps-grid-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+        {[
+          { name: "Janoshik Analytical", scope: "Primary HPLC and mass spec verification.", region: "Slovakia · ISO 17025" },
+          { name: "Empower Pharmacy Lab", scope: "Secondary confirmation runs on flagged lots.", region: "Texas, USA · cGMP" },
+          { name: "AmphoraScience", scope: "Method development and retain sample testing.", region: "California, USA · GMP" },
+        ].map(p => (
+          <div key={p.name} style={{ background: "var(--paper-2)", borderRadius: 24, padding: 32 }}>
+            <FlaskConical size={28} strokeWidth={1.5} style={{ marginBottom: 24, color: "var(--terra)" }} />
+            <h3 className="ps-serif" style={{ fontSize: 28, margin: "0 0 8px" }}>{p.name}</h3>
+            <p style={{ fontSize: 14, color: "var(--ink-2)", margin: "0 0 16px", lineHeight: 1.5 }}>{p.scope}</p>
+            <div style={{ fontSize: 11, color: "var(--ink-2)", textTransform: "uppercase", letterSpacing: "0.06em" }}>{p.region}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section className="ps-section" style={{ maxWidth: 900, margin: "0 auto", textAlign: "center" }}>
+      <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: "0 0 24px", lineHeight: 1 }}>
+        Ready to <span className="ps-italic" style={{ color: "var(--terra)" }}>order</span>?
+      </h2>
+      <p style={{ fontSize: 17, color: "var(--ink-2)", marginBottom: 32, maxWidth: 520, margin: "0 auto 32px" }}>
+        Every product page links to its corresponding COA. Every box contains a printed copy.
+      </p>
+      <button className="ps-pill ps-pill-dark" onClick={() => go("catalog")}>Browse the catalog <ArrowRight size={15} /></button>
+    </section>
+  </>
+);
+
+// ============================================================
+// About Page
+// ============================================================
+const AboutPage = () => (
+  <>
+    <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingBottom: 40 }}>
+      <div className="ps-grid-2" style={{ display: "grid", gridTemplateColumns: "1.1fr 1fr", gap: 64, alignItems: "center" }}>
+        <div>
+          <div className="ps-tag ps-tag-dot" style={{ marginBottom: 24 }}>Our story</div>
+          <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 124px)", margin: "0 0 32px", lineHeight: 0.92 }}>
+            Built by <span className="ps-italic" style={{ color: "var(--terra)" }}>researchers</span>, for researchers.
+          </h1>
+          <p style={{ fontSize: 18, color: "var(--ink-2)", lineHeight: 1.65, maxWidth: 540 }}>
+            We started aminos in 2023 after losing six months of work to a peptide that wasn't what its label said. The supplier eventually issued a corrected COA. By then we'd already paid for it twice — in money, then in time.
+          </p>
+        </div>
+        <div style={{ aspectRatio: "1/1.05", borderRadius: 32, background: "var(--blush)", position: "relative", overflow: "hidden", padding: 36, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.5) 0%, transparent 60%)" }} />
+          <div className="ps-serif" style={{ fontSize: 26, position: "relative", maxWidth: 320, lineHeight: 1.2 }}>"The point of a COA isn't paperwork. It's <span className="ps-italic">provenance</span>."</div>
+          <div style={{ position: "relative" }}>
+            <div style={{ fontSize: 14, fontWeight: 500 }}>Founders' note</div>
+            <div style={{ fontSize: 13, color: "var(--ink-2)" }}>aminos, founded 2023</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto" }}>
+      <div style={{ marginBottom: 48 }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20 }}>What we stand for</div>
+        <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0, lineHeight: 1, maxWidth: 800 }}>
+          A short list of <span className="ps-italic" style={{ color: "var(--terra)" }}>non-negotiables</span>.
+        </h2>
+      </div>
+      <div className="ps-grid-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+        {[
+          { title: "Independent verification, always.", body: "We don't get to grade our own homework. The lab that signs your COA is one we don't own and have no equity in." },
+          { title: "Transparent on the off day.", body: "If a batch comes back under threshold, we say so before it ships, then we don't ship it. No quiet downgrades." },
+          { title: "Research-grade, not marketing-grade.", body: "We make no health claims. We sell verified compounds for research. That's the entire product." },
+        ].map(v => (
+          <div key={v.title} style={{ background: "var(--paper-2)", borderRadius: 24, padding: 32 }}>
+            <Sparkles size={24} strokeWidth={1.5} style={{ marginBottom: 24, color: "var(--terra)" }} />
+            <h3 className="ps-serif" style={{ fontSize: 26, margin: "0 0 14px", lineHeight: 1.1 }}>{v.title}</h3>
+            <p style={{ fontSize: 15, color: "var(--ink-2)", lineHeight: 1.6, margin: 0 }}>{v.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section className="ps-section" style={{ maxWidth: 1100, margin: "0 auto" }}>
+      <div style={{ marginBottom: 48 }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20 }}>The timeline</div>
+        <h2 className="ps-serif" style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0, lineHeight: 1 }}>
+          How we got <span className="ps-italic" style={{ color: "var(--terra)" }}>here</span>.
+        </h2>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        {[
+          { year: "2023", title: "First synthesis, first burn.", body: "Founding team meets after a months-long debug ends with a peptide that wasn't what the label said." },
+          { year: "2024", title: "First independent COA.", body: "Partnership with Janoshik Analytical begins. The first product ships with a third-party certificate stapled to the invoice." },
+          { year: "2025", title: "Catalog expansion.", body: "Recovery, vitality, and metabolic categories launch. The 99% floor becomes a hard rule, not a guideline." },
+          { year: "2026", title: "You are here.", body: "Six labs, three independent verification partners, and a growing community of researchers who don't repeat experiments because their supplier failed them." },
+        ].map((t, i, arr) => (
+          <div key={t.year} className="ps-grid-2" style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 32, padding: "28px 0", borderTop: "1px solid var(--rule)", borderBottom: i === arr.length - 1 ? "1px solid var(--rule)" : "none" }}>
+            <div className="ps-serif" style={{ fontSize: 40, color: "var(--terra)", lineHeight: 1 }}>{t.year}</div>
+            <div>
+              <h3 className="ps-serif" style={{ fontSize: 28, margin: "0 0 8px" }}>{t.title}</h3>
+              <p style={{ fontSize: 15, color: "var(--ink-2)", lineHeight: 1.6, margin: 0, maxWidth: 640 }}>{t.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  </>
+);
+
+// ============================================================
+// COA Library Page
+// ============================================================
+const COAPage = () => {
+  const [filter, setFilter] = useState("All");
+  const cats = ["All", ...new Set(PRODUCTS.map(p => p.category))];
+  const coas = PRODUCTS.flatMap(p => [
+    { product: p, lot: `${p.name.replace(/\s|-/g, "")}-2403-${Math.floor(Math.random() * 900) + 100}`, date: "Mar 2026" },
+    { product: p, lot: `${p.name.replace(/\s|-/g, "")}-2402-${Math.floor(Math.random() * 900) + 100}`, date: "Feb 2026" },
+  ]);
+  const shown = filter === "All" ? coas : coas.filter(c => c.product.category === filter);
+  return (
+    <>
+      <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingBottom: 32 }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 24 }}>Certificates of analysis</div>
+        <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 124px)", margin: "0 0 32px", lineHeight: 0.92 }}>
+          Every lot, <span className="ps-italic" style={{ color: "var(--terra)" }}>on the record</span>.
+        </h1>
+        <p style={{ fontSize: 19, color: "var(--ink-2)", lineHeight: 1.6, maxWidth: 640 }}>
+          A searchable record of every batch we've shipped. Each entry includes the HPLC chromatogram, mass spec confirmation, lot number, and the lab that signed off.
+        </p>
+      </section>
+
+      <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 24 }}>
+        <div style={{ display: "flex", gap: 10, marginBottom: 24, flexWrap: "wrap" }}>
+          {cats.map(c => (
+            <button key={c} onClick={() => setFilter(c)} className={`ps-pill ${filter === c ? "ps-pill-dark" : "ps-pill-soft"}`} style={{ fontSize: 14 }}>{c}</button>
+          ))}
+        </div>
+        <input className="ps-input" placeholder="Search by lot number or product…" style={{ maxWidth: 480, marginBottom: 32 }} />
+
+        <div className="ps-grid-3" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+          {shown.map((c, i) => (
+            <article key={i} className="ps-card" style={{ background: "var(--paper-2)", padding: 24, borderRadius: 24, cursor: "pointer" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+                <div style={{ width: 56, height: 56, borderRadius: 14, background: c.product.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <FlaskConical size={22} strokeWidth={1.5} />
+                </div>
+                <div className="ps-tag" style={{ fontSize: 11, background: "var(--paper)" }}>{c.product.purity}% pure</div>
+              </div>
+              <h3 className="ps-serif" style={{ fontSize: 26, margin: "0 0 4px" }}>{c.product.name}</h3>
+              <div style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 16 }}>{c.product.category} · {c.date}</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 14, borderTop: "1px solid var(--rule)" }}>
+                <div>
+                  <div style={{ fontSize: 10, color: "var(--ink-2)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 2 }}>Lot</div>
+                  <div style={{ fontSize: 12, fontWeight: 500, fontFamily: "ui-monospace, monospace" }}>{c.lot}</div>
+                </div>
+                <button className="ps-pill ps-pill-outline" style={{ padding: "8px 14px", fontSize: 12 }}>View PDF</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="ps-section" style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <div style={{ background: "var(--ink)", color: "var(--paper)", borderRadius: 32, padding: 56, position: "relative", overflow: "hidden" }}>
+          <div style={{ position: "absolute", top: -100, right: -100, width: 320, height: 320, borderRadius: 999, background: "var(--terra)", opacity: 0.35, filter: "blur(80px)" }} />
+          <div style={{ position: "relative", maxWidth: 720 }}>
+            <div className="ps-tag" style={{ background: "rgba(244,238,227,0.12)", color: "var(--paper)", marginBottom: 24 }}>What's in a COA?</div>
+            <h2 className="ps-serif" style={{ fontSize: "clamp(36px, 5vw, 56px)", margin: "0 0 24px", lineHeight: 1.05 }}>
+              Six fields that matter. <span className="ps-italic">Anything less is a marketing PDF.</span>
+            </h2>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+              {["HPLC chromatogram with retention time", "ESI-MS spectrum with molecular weight confirmation", "Quantitative purity percentage", "Lot number traceable to synthesis batch", "Date of analysis and analyst signature", "Lab name, address, and accreditation number"].map(s => (
+                <li key={s} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontSize: 15, lineHeight: 1.5, opacity: 0.85 }}>
+                  <Check size={18} strokeWidth={2} style={{ color: "var(--blush)", flexShrink: 0, marginTop: 2 }} />
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+};
+
+// ============================================================
+// Journal Page
+// ============================================================
+const JournalPage = () => {
+  const articles = [
+    { title: "What a real certificate of analysis should contain", excerpt: "Six fields that separate a meaningful COA from a marketing PDF.", tag: "Methodology", date: "May 12, 2026", color: "var(--blush)", featured: true },
+    { title: "Storage 101: keeping lyophilized peptides stable", excerpt: "A practical guide to handling, reconstitution, and storage windows.", tag: "Lab notes", date: "Apr 28, 2026", color: "#C8D4B9" },
+    { title: "Why we publish failed batches", excerpt: "A look at our last six rejected lots and what they taught us.", tag: "Behind the scenes", date: "Apr 14, 2026", color: "#D7C9A8" },
+    { title: "HPLC vs LC-MS: what each one actually tells you", excerpt: "Two techniques, two different answers — and why you need both.", tag: "Methodology", date: "Mar 30, 2026", color: "#B9CBD4" },
+    { title: "Choosing a peptide supplier: a checklist", excerpt: "Twelve questions to ask before placing your next order.", tag: "Guides", date: "Mar 16, 2026", color: "#E3B8A3" },
+  ];
+  const featured = articles.find(a => a.featured);
+  const rest = articles.filter(a => !a.featured);
+  return (
+    <>
+      <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingBottom: 32 }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 24 }}>The journal</div>
+        <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 124px)", margin: "0 0 32px", lineHeight: 0.92 }}>
+          Field <span className="ps-italic" style={{ color: "var(--terra)" }}>notes</span>.
+        </h1>
+        <p style={{ fontSize: 19, color: "var(--ink-2)", lineHeight: 1.6, maxWidth: 640 }}>
+          Methodology breakdowns, lab notes, and the occasional honest postmortem. Published when we have something worth saying.
+        </p>
+      </section>
+
+      <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 0 }}>
+        <article className="ps-card ps-grid-2" style={{ background: featured.color, borderRadius: 32, padding: 56, display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 32, alignItems: "end", minHeight: 360, position: "relative", overflow: "hidden" }}>
+          <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.5) 0%, transparent 60%)" }} />
+          <div style={{ position: "relative" }}>
+            <div className="ps-tag" style={{ marginBottom: 24, background: "rgba(255,255,255,0.55)" }}>★ Featured · {featured.tag}</div>
+            <h2 className="ps-serif" style={{ fontSize: "clamp(36px, 5vw, 64px)", margin: "0 0 20px", lineHeight: 1 }}>{featured.title}</h2>
+            <p style={{ fontSize: 17, color: "var(--ink-2)", lineHeight: 1.5, maxWidth: 480, margin: "0 0 28px" }}>{featured.excerpt}</p>
+            <button className="ps-pill ps-pill-dark">Read article <ArrowRight size={15} /></button>
+          </div>
+          <div style={{ position: "relative", textAlign: "right", fontSize: 14, color: "var(--ink-2)" }}>{featured.date}</div>
+        </article>
+      </section>
+
+      <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 24 }}>
+        <div className="ps-grid-2" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 24 }}>
+          {rest.map((a, i) => (
+            <article key={i} className="ps-card" style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 20, padding: 0 }}>
+              <div style={{ background: a.color, borderRadius: 24, aspectRatio: "1/1", position: "relative", overflow: "hidden" }}>
+                <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at 30% 20%, rgba(255,255,255,0.5) 0%, transparent 60%)" }} />
+              </div>
+              <div style={{ padding: "8px 8px 8px 0", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                <div>
+                  <div className="ps-tag" style={{ marginBottom: 12, fontSize: 11 }}>{a.tag}</div>
+                  <h3 className="ps-serif" style={{ fontSize: 26, margin: "0 0 8px", lineHeight: 1.1 }}>{a.title}</h3>
+                  <p style={{ fontSize: 14, color: "var(--ink-2)", lineHeight: 1.55, margin: 0 }}>{a.excerpt}</p>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16 }}>
+                  <span style={{ fontSize: 13, color: "var(--ink-2)" }}>{a.date}</span>
+                  <ArrowRight size={16} />
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="ps-section" style={{ maxWidth: 900, margin: "0 auto", textAlign: "center" }}>
+        <div className="ps-tag ps-tag-dot" style={{ marginBottom: 20, display: "inline-flex" }}>Stay subscribed</div>
+        <h2 className="ps-serif" style={{ fontSize: "clamp(36px, 5vw, 56px)", margin: "0 0 24px", lineHeight: 1 }}>
+          New issues, <span className="ps-italic" style={{ color: "var(--terra)" }}>monthly</span>.
+        </h2>
+        <p style={{ fontSize: 16, color: "var(--ink-2)", marginBottom: 28, maxWidth: 440, margin: "0 auto 28px" }}>
+          One email a month with new articles, occasional discount codes, and the rare batch update.
+        </p>
+        <div style={{ display: "flex", gap: 10, maxWidth: 460, margin: "0 auto", flexWrap: "wrap", justifyContent: "center" }}>
+          <input className="ps-input" placeholder="Your email" style={{ flex: 1, minWidth: 200 }} />
+          <button className="ps-pill ps-pill-dark">Subscribe</button>
+        </div>
+      </section>
+    </>
+  );
+};
+
+// ============================================================
+// Contact Page
+// ============================================================
+const ContactPage = () => (
+  <>
+    <section className="ps-section ps-fade-in" style={{ maxWidth: 1340, margin: "0 auto", paddingBottom: 40 }}>
+      <div className="ps-tag ps-tag-dot" style={{ marginBottom: 24 }}>Get in touch</div>
+      <h1 className="ps-serif" style={{ fontSize: "clamp(56px, 9vw, 124px)", margin: "0 0 32px", lineHeight: 0.92 }}>
+        Say <span className="ps-italic" style={{ color: "var(--terra)" }}>hello</span>.
+      </h1>
+      <p style={{ fontSize: 19, color: "var(--ink-2)", lineHeight: 1.6, maxWidth: 640 }}>
+        Questions about a specific product, a methodology brief, wholesale inquiries, or just curious — we read and answer every message.
+      </p>
+    </section>
+
+    <section className="ps-section" style={{ maxWidth: 1340, margin: "0 auto", paddingTop: 0 }}>
+      <div className="ps-grid-2" style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 32 }}>
+        <div style={{ background: "var(--paper-2)", borderRadius: 32, padding: 40 }}>
+          <div className="ps-serif" style={{ fontSize: 36, marginBottom: 28 }}>Send a message</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <input className="ps-input" placeholder="First name" />
+              <input className="ps-input" placeholder="Last name" />
+            </div>
+            <input className="ps-input" placeholder="Email" />
+            <input className="ps-input" placeholder="Institution / Lab (optional)" />
+            <select className="ps-input" style={{ appearance: "none", cursor: "pointer" }}>
+              <option>Product question</option>
+              <option>Methodology brief request</option>
+              <option>Wholesale</option>
+              <option>Press</option>
+              <option>Something else</option>
+            </select>
+            <textarea className="ps-input" placeholder="Your message" rows="5" style={{ resize: "vertical", fontFamily: "DM Sans, sans-serif" }} />
+            <button className="ps-pill ps-pill-dark" style={{ alignSelf: "flex-start", marginTop: 8 }}>Send message <ArrowRight size={15} /></button>
+          </div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {[
+            { label: "General", value: "hello@aminos.example", desc: "We reply within one business day." },
+            { label: "Wholesale", value: "wholesale@aminos.example", desc: "Bulk and institutional pricing." },
+            { label: "Methodology", value: "lab@aminos.example", desc: "Request a brief for any compound." },
+          ].map(c => (
+            <div key={c.label} style={{ background: "var(--paper-2)", borderRadius: 24, padding: 28 }}>
+              <div style={{ fontSize: 11, color: "var(--ink-2)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>{c.label}</div>
+              <div className="ps-serif" style={{ fontSize: 22, marginBottom: 6, wordBreak: "break-word" }}>{c.value}</div>
+              <div style={{ fontSize: 13, color: "var(--ink-2)" }}>{c.desc}</div>
+            </div>
+          ))}
+          <div style={{ background: "var(--ink)", color: "var(--paper)", borderRadius: 24, padding: 28 }}>
+            <div style={{ fontSize: 11, color: "var(--blush)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Hours</div>
+            <div className="ps-serif" style={{ fontSize: 22, marginBottom: 6 }}>Mon–Fri, 9a–5p CST</div>
+            <div style={{ fontSize: 13, opacity: 0.7 }}>Closed weekends and US federal holidays.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </>
+);
+
+// ============================================================
+// App
+// ============================================================
+export default function PeptideStore() {
+  const [view, setView] = useState("home");
+  const [productId, setProductId] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [view, productId]);
+
+  const go = (v) => setView(v);
+  const viewProduct = (id) => { setProductId(id); setView("product"); };
+  const addToCart = (product, size, qty) => {
+    setCart(prev => {
+      const i = prev.findIndex(x => x.product.id === product.id && x.size.mg === size.mg);
+      if (i >= 0) { const copy = [...prev]; copy[i] = { ...copy[i], qty: copy[i].qty + qty }; return copy; }
+      return [...prev, { product, size, qty }];
+    });
+  };
+  const removeItem = (i) => setCart(prev => prev.filter((_, idx) => idx !== i));
+  const cartCount = cart.reduce((s, it) => s + it.qty, 0);
+  const currentProduct = PRODUCTS.find(p => p.id === productId);
+
+  return (
+    <div className="ps-root" style={{ minHeight: "100vh" }}>
+      <style>{STYLES}</style>
+      <Announce />
+      <Header go={go} cartCount={cartCount} openCart={() => setCartOpen(true)} />
+
+      {view === "home" && (
+        <>
+          <Hero go={go} />
+          <Categories go={go} />
+          <FeaturedGrid go={go} viewProduct={viewProduct} />
+          <Promise />
+          <TestimonialStrip />
+          <FAQ />
+        </>
+      )}
+      {view === "catalog" && <Catalog viewProduct={viewProduct} />}
+      {view === "product" && currentProduct && (
+        <ProductDetail product={currentProduct} addToCart={addToCart} go={go} />
+      )}
+      {view === "checkout" && (
+        cart.length > 0
+          ? <Checkout items={cart} go={go} clearCart={() => setCart([])} />
+          : <section style={{ maxWidth: 720, margin: "0 auto", padding: "120px 32px", textAlign: "center" }}>
+              <h1 className="ps-serif" style={{ fontSize: 56, margin: "0 0 24px" }}>Your bag is <span className="ps-italic">empty</span></h1>
+              <button className="ps-pill ps-pill-dark" onClick={() => go("catalog")}>Browse catalog <ArrowRight size={15} /></button>
+            </section>
+      )}
+      {view === "science" && <SciencePage go={go} />}
+      {view === "about" && <AboutPage />}
+      {view === "coas" && <COAPage />}
+      {view === "journal" && <JournalPage />}
+      {view === "contact" && <ContactPage />}
+
+      <Footer go={go} />
+      <CartDrawer open={cartOpen} close={() => setCartOpen(false)} items={cart} removeItem={removeItem} go={go} />
+    </div>
+  );
+}

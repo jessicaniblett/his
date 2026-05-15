@@ -1,0 +1,114 @@
+# aminos — peptide e-commerce starter
+
+A modern, multi-page React storefront built with Vite. Cream/terracotta editorial design, full e-commerce flow (catalog → product → cart → checkout), and standalone pages for Science, COAs, Journal, About, and Contact.
+
+---
+
+## Run it locally first
+
+You'll need [Node.js](https://nodejs.org) (version 18 or newer) installed.
+
+```bash
+npm install
+npm run dev
+```
+
+Then open the URL it prints (usually `http://localhost:5173`).
+
+To make a production build locally:
+
+```bash
+npm run build
+npm run preview
+```
+
+---
+
+## Deploy to GitHub + Netlify
+
+### Step 1 — Put it on GitHub
+
+1. Create a new empty repository on [github.com](https://github.com/new). **Don't** add a README, .gitignore, or license — it should be totally empty.
+2. In your terminal, from this project folder:
+
+```bash
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPO-NAME.git
+git push -u origin main
+```
+
+Replace `YOUR-USERNAME/YOUR-REPO-NAME` with whatever you named your repo.
+
+### Step 2 — Connect Netlify
+
+1. Go to [app.netlify.com](https://app.netlify.com) and sign in (GitHub login is easiest).
+2. Click **Add new site → Import an existing project**.
+3. Pick **GitHub** and authorize Netlify if asked.
+4. Choose the repo you just pushed.
+5. Netlify auto-detects Vite from the `netlify.toml` file in this project — you should see:
+   - Build command: `npm run build`
+   - Publish directory: `dist`
+6. Click **Deploy**. First build takes about 60 seconds.
+
+You'll get a URL like `random-name-12345.netlify.app`. To use your own domain, go to **Site settings → Domain management** in Netlify.
+
+### Future updates
+
+Once connected, anything you push to GitHub auto-deploys to Netlify:
+
+```bash
+git add .
+git commit -m "Updated product copy"
+git push
+```
+
+---
+
+## Where to edit things
+
+| What | File | Where |
+|---|---|---|
+| Product list, prices, descriptions | `src/App.jsx` | `PRODUCTS` array at the top |
+| Brand name | `src/App.jsx` | Search for `aminos` |
+| Color palette | `src/App.jsx` | `:root` block inside `STYLES` |
+| Fonts | `src/App.jsx` | `@import` line at top of `STYLES` |
+| Page title / meta | `index.html` | `<title>` and `<meta name="description">` |
+| Favicon | `public/favicon.svg` | Edit the SVG directly |
+
+---
+
+## Things to do before going live
+
+1. **Real product photography** — the bottle illustrations in colored squares are CSS placeholders. Replace with real photos or 3D renders. Each product in `PRODUCTS` has a `color` field that drives the card background.
+2. **Real testimonials** — the quotes on the home page are fabricated. Remove the `TestimonialStrip` section or replace with real customer feedback.
+3. **Wire up forms** — the contact form, newsletter inputs, and checkout don't post anywhere yet. Common options:
+   - [Formspree](https://formspree.io) for the contact form (drop-in, no backend)
+   - [Mailchimp](https://mailchimp.com) or [Beehiiv](https://beehiiv.com) for newsletter signups
+   - [Stripe](https://stripe.com) or a high-risk processor for actual payments
+4. **Add a backend** — the cart and checkout are mock state. To take real orders, you'll want either:
+   - A headless commerce backend like [Medusa](https://medusajs.com) or [Shopify](https://shopify.dev) with their storefront API
+   - A custom backend with Stripe Checkout
+5. **Legal review** — peptide sales have complex rules around payment processors, claims, and disclaimers depending on your jurisdiction. The "research use only / not for human consumption" language in this template is industry standard but is not legal advice. Talk to a lawyer who knows the space before launching.
+
+---
+
+## Project structure
+
+```
+.
+├── index.html              # HTML entry point
+├── netlify.toml            # Netlify build config + SPA redirects
+├── package.json            # Dependencies
+├── vite.config.js          # Vite config
+├── public/
+│   └── favicon.svg         # Browser tab icon
+└── src/
+    ├── App.jsx             # The entire site (all pages and components)
+    ├── main.jsx            # React entry — mounts App into #root
+    └── index.css           # Minimal global reset
+```
+
+Everything is intentionally in one `App.jsx` file for now so it's easy to read and customize. If it grows, split each page (`SciencePage`, `AboutPage`, etc.) into its own file under `src/pages/`.
